@@ -1,0 +1,672 @@
+#include <stdio.h>
+#include <string.h>
+#include <stdlib.h>
+
+struct Employee {
+    int ID;
+    char Name[100];
+    char Role[50];
+    float Salary;
+    int Leaves;
+    int extrahours;
+    char Task[100];
+
+    char submissions[20][200];
+    int tasknumber;
+    float totalrating[20]; // rating per task
+    float rating;           // overall rating of the employee
+
+    char JoinDate[30];  
+    char LineManager[100];
+    int department;
+    float Bonus;
+    int status;
+    float Deduction;
+    int TaskCompleted;
+};
+struct Employee e[100]; //for 100 diff employees
+int total = 0;
+
+// Func declaration  
+void homepage(); 
+void title(); //welcome page
+void align(char text[]);  //centre aligned console 
+void addEmployee(); 
+void activeEmp();                         //it will display employees with status 1
+void showAll();                           //it will display all employees
+void search();                            //search employees with id and department name
+void updateEmployeeData();                //update any entity of a specific employee
+void updateLeaves();                      //user input for adding leaves to automate deductions
+void updateHours();                       //user input for extra working hours to automate bonus
+void updateSubmission();                  //edit or add new task submission
+void paymentRecord();                     //total invoice of every employee ( basesalary+bonus-deduction }
+void progressReport();                    //admin can update employees rating on every task
+void rateEmployee(int i);                 //rate employee task and overall rating
+void cls();
+void loadEmployees();                     //saves employee records , one at a time
+void saveEmployees();                     //updates employee record 
+
+int main() {
+    system("color F0");
+    loadEmployees(); 
+    homepage();
+    return 0;
+}
+//  FILE HANDLING 
+void loadEmployees() {
+    FILE *fp = fopen("employee.rec", "rb");  //read binary mode cuz it saves data as it is in the memory  //not r->treats struct as text input 
+    if (!fp) return;                          //if file for any reason does not work it will simply return without crashing the program
+    while (fread(&e[total], sizeof(struct Employee), 1, fp))    //fread(destination, size, num of structure, file pointer)
+	 {
+        total++;  
+    }
+    fclose(fp);
+}
+
+void saveEmployees() {
+    FILE *fp = fopen("employee.rec", "wb");     //it updates the specific field in memory then rewrites the entire array
+    if (!fp) return;
+    fwrite(e, sizeof(struct Employee), total, fp);
+    fclose(fp);
+}
+
+void align(char t[]) {
+    int w = 100;   //assumed width of the console
+    int l = strlen(t);  //length of string input
+    int s = (w - l) / 2;   //total spaces at both sides / 2
+    for (int i = 0; i < s; i++) printf(" ");  //printing left spaces to centre align text
+    printf("%s", t);
+}
+
+void cls() { system("cls"); }
+
+void title() {
+    align("\n\n\n");
+    align("  ////////////////////////////////////////////////////////////////////\n");
+    align("        =-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=\n");
+    align("        =                  WELCOME                      =\n");
+    align("        =                    TO                         =\n");
+    align("        =                  OFFICE                       =\n");
+    align("        =                 MANAGEMENT                    =\n");
+    align("        =                  SYSTEM                       =\n");
+    align("        =-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=\n");
+    align("  //////////////////////////////////////////////////////////////////////\n\n");
+}
+
+// ------------------- HOMEPAGE / LOGIN -------------------
+void homepage() {
+    int id = 12345;
+    char password[] = "admin";
+    int loginid, attempts = 0, choice;
+    char loginpassword[20];
+
+    while (attempts < 3) {
+        title();
+        
+        align("Enter Login ID: ");
+        scanf("%d", &loginid);
+        getchar();
+
+        align("Enter Password: ");
+        scanf("%s", loginpassword);
+        getchar();
+
+        if (loginid == id && strcmp(loginpassword, password) == 0) {
+            
+            do {
+                cls();
+                 align("+------------------------ MAIN MENU -----------------------+\n");
+                 align("|                    1. Add New Staff                      |\n");
+                 align("|                    2. Show All Staff                     |\n");
+                 align("|                    3. Active Staff                       |\n");
+                 align("|                    4. Search Staff                       |\n");
+                 align("|                    5. Update Employee Data               |\n"); 
+                 align("|                    6. Update Leaves                      |\n");
+                 align("|                    7. Update Extra Hours                 |\n");
+                 align("|                    8. Update Task Submissions            |\n");
+                 align("|                    9. Progress Report                    |\n");
+                 align("|                   10. Total Invoice                      |\n");
+                 align("|                    0. Exit                               |\n");
+                 align("+----------------------------------------------------------+\n");
+
+                align("Enter choice: ");
+                scanf("%d", &choice);
+                getchar();
+
+                cls();
+                switch (choice) {
+                case 1: addEmployee(); break;
+                case 2: showAll(); break;
+                case 3: activeEmp(); break;
+                case 4: search(); break;
+                case 5: updateEmployeeData(); break; 
+                case 6: updateLeaves(); break;
+                case 7: updateHours(); break;
+                case 8: updateSubmission(); break;
+                case 9: progressReport(); break;
+                case 10: paymentRecord(); break;
+                case 0: align("Exiting...\n"); break;
+                default: align("Invalid choice!\n"); system("pause"); break;
+                }
+            } while (choice != 0);
+
+            saveEmployees(); 
+            return;
+        } 
+        else {
+            attempts++;
+            align("Incorrect ID or Password\n");
+            if (attempts >= 3) {
+                align("Too many failed attempts! System suspended\n");
+                exit(0); 
+            } else system("pause");
+            cls();
+        }
+    }
+}
+
+//ADD EMPLOYEE
+void addEmployee() {
+    cls();
+    int newid;
+ 
+while (1) {
+    align("Enter Employee ID (3 digits): ");   
+    scanf("%d", &newid);
+    getchar();  
+
+    if (newid >= 100 && newid <= 999)              //to resrict employee ID to 3 digs
+	{
+        break;   // if true then exit the loop 
+    }
+
+    align("Error: ID must be exactly 3 digits!\n");
+}
+        
+     for (int i = 0; i < total; i++) {
+        if (e[i].ID == newid)             //to check for any duplicate ID
+		{
+            align("\nError: Employee ID already exists!\n");
+            system("pause");
+            return; 
+        }
+    }
+     e[total].ID = newid;
+
+    align("Enter Name: ");
+    gets(e[total].Name);
+
+    align("Enter Role: ");
+    gets(e[total].Role);
+    
+    while (1) {
+    align("Enter department(1=Management,2=Engineering,3=Finance,4=HR)");
+    scanf("%d", &e[total].department);
+    getchar();  
+
+    if (e[total].department>=1 && e[total].department<=4)   //make sure dept is chosed between (1-4)
+	{
+        break;   
+    }
+
+    align("Error:Invalid department !\n");
+}
+    while (1){
+	
+    align("Enter Salary: ");
+    scanf("%f", &e[total].Salary);
+    getchar();
+    if(e[total].Salary>0) break;            //ensure salary is positive 
+    else align("Error:invalid ! salary should be positive");}
+    
+
+    align("Enter Joining Date (DD/MM/YYYY): ");
+    gets(e[total].JoinDate);
+    
+    while(1){
+    align("Enter employee status(1=active,0=inactive)");
+    scanf("%d", &e[total].status);
+    getchar();
+    if (e[total].status== 1 || e[total].status== 0) break;    //make sure the user input is valid (1 or 0)
+    else   align("Invalid input, try again\n");}
+
+    int mchoice;
+    while (1) {
+        align("Choose Manager (1-Ali, 2-Sana, 3-Bilal): ");
+        scanf("%d", &mchoice);
+        getchar();
+        if (mchoice >= 1 && mchoice <= 3) break;    
+        else align("Invalid input, try again\n");
+    }
+    if (mchoice == 1) strcpy(e[total].LineManager, "Ali");
+    else if (mchoice == 2) strcpy(e[total].LineManager, "Sana");
+    else strcpy(e[total].LineManager, "Bilal");                      //copy names when user inouts integer for efficient display 
+    //assign null values so it doesn stores garbage value
+    e[total].Leaves = 0;
+    e[total].extrahours = 0;
+    e[total].Bonus = 0;
+    e[total].Deduction = 0;
+    e[total].TaskCompleted = 0;
+    strcpy(e[total].Task, "No Task Assigned");
+
+    total++;
+    saveEmployees(); // save after adding
+    align("\nEmployee Added Successfully!\nPress Enter to continue...");
+    getchar();
+    cls();
+}
+
+void showAll() {
+    cls();
+    if (total == 0) {
+        align("No records found!\n");
+    } else {
+        for (int i = 0; i < total; i++) {
+            printf("\nID: %d \nName: %s \nRole: %s \n Department: %d \nSalary: %.2f \nJoining: %s \nManager: %s \nLeaves: %d \nExtra Hours: %d \nTask: %s \n",
+                   e[i].ID, e[i].Name, e[i].Role,e[i].department ,e[i].Salary,
+                   e[i].JoinDate, e[i].LineManager, e[i].Leaves, e[i].extrahours, e[i].Task);
+            align("---------------------------------------\n");
+        }
+    }
+    system("pause");
+}
+
+// ------------------- ACTIVE EMPLOYEES -------------------
+void activeEmp() {
+    cls();
+    int f = 0;
+    align("\n--- ACTIVE EMPLOYEES ---\n");
+
+    for (int i = 0; i < total; i++) {
+        if (e[i].status == 1) {
+            printf("ID: %d\n", e[i].ID);
+            printf("Name: %s\n", e[i].Name);
+            printf("Role: %s\n", e[i].Role);
+            printf("Task Completed: %d\n", e[i].TaskCompleted);
+            align("---------------------------------\n");
+            f = 1;
+        }
+    }
+    if (!f) align("No active employees found!\n");
+
+    system("pause");
+}
+
+// ------------------- UPDATE EMPLOYEE DATA -------------------
+void updateEmployeeData() {
+    cls();
+    int id;
+    align("Enter Employee ID to update: ");
+    scanf("%d", &id);
+    getchar();
+
+    int found = 0;
+    for (int i = 0; i < total; i++) {
+        if (e[i].ID == id) {
+            found = 1;
+            int choice;
+            do {
+                cls();
+                printf("\n--- UPDATE EMPLOYEE DATA (%s) ---\n", e[i].Name);
+                printf("1. Name\n");
+                printf("2. Role\n");
+                printf("3. Department\n");
+                printf("4. Salary\n");
+                printf("5. Status (Active/Inactive)\n");
+                printf("6. Line Manager\n");
+                printf("7. Joining Date\n");
+                printf("0. Exit Update\n");
+                printf("Choose field to update: ");
+                scanf("%d", &choice);
+                getchar();
+
+                switch(choice) {
+                    case 1:
+                        align("Enter new Name: ");
+                        gets(e[i].Name);
+                        break;
+                    case 2:
+                        align("Enter new Role: ");
+                        gets(e[i].Role);
+                        break;
+                    case 3:
+                        align("Enter new Department (1=Management,2=Engineering,3=Finance,4=HR): ");
+                        scanf("%d", &e[i].department);
+                        getchar();
+                        break;
+                    case 4:
+                        align("Enter new Salary: ");
+                        scanf("%f", &e[i].Salary);
+                        getchar();   //it absorbs the new line character from buffer 
+                        break;
+                    case 5:
+                        align("Enter Status (1=Active, 0=Inactive): ");
+                        scanf("%d", &e[i].status);
+                        getchar();
+                        break;
+                    case 6:
+                        align("Enter Line Manager Name: ");
+                        gets(e[i].LineManager);   //absorbs new line character itself , its unsafe cuz it desnt stops when limit reached it lets the buffer to overflow and crashes 
+                        break;
+                    case 7:
+                    	align("Enter Joining Date (DD/MM/YYYY):");
+                    	gets(e[i].JoinDate);
+                    case 0:
+                        align("Exiting update...\n");
+                        break;
+                    default:
+                        align("Invalid choice!\n");
+                        system("pause");
+                        break;
+                }
+
+                saveEmployees(); // Save after every change
+            } while(choice != 0);
+
+            return;
+        }
+    }
+
+    if (!found) {
+        align("Employee Not Found!\n");
+        system("pause");
+    }
+}
+
+
+void search() {
+    cls();
+    int id,choice;
+    align("Enter 1=search with ID and 2=search with department name \n Enter your choice : ");
+    scanf("%d",&choice);
+    if (choice==1){
+    align("Enter Employee ID to Search: ");
+    scanf("%d", &id);
+    getchar();
+
+    int found = 0;
+    for (int i = 0; i < total; i++) {
+        if (e[i].ID == id) {
+            printf("\nID: %d  \n", e[i].ID);
+            printf("Name: %s  \n", e[i].Name);
+            printf("Role: %s  \n", e[i].Role);
+            printf("Department: %d   \n", e[i].department);
+            printf("Salary: %.2f   \n", e[i].Salary);
+            printf("Joining Date: %s   \n", e[i].JoinDate);
+            printf("Line Manager: %s   \n", e[i].LineManager);
+            printf("Leaves: %d   \n", e[i].Leaves);
+            printf("Extra Hours: %d    \n", e[i].extrahours);
+            printf("Task: %s  \n", e[i].Task);
+            printf("Task Completed: %s   \n", e[i].TaskCompleted ? "Yes" : "No");
+            printf("Status: %s  \n", e[i].status ? "Active" : "Inactive");
+            printf("Bonus: %.2f  \n", e[i].Bonus);
+            printf("Deduction: %.2f  \n", e[i].Deduction);
+            align("---------------------------------------\n");
+            found = 1;
+            break;
+        }
+    }
+    if (!found) align("Employee Not Found!\n");
+    system("pause");}
+    int dept;
+    if (choice==2){
+    align("Enter Department (1=management,2=engineering,3=finance,4=HR): ");
+    scanf("%d", &dept);
+    getchar();
+
+    int found = 0;
+    for (int i = 0; i < total; i++) {
+        if (e[i].department == dept) {
+            printf("\nID: %d\n", e[i].ID);
+            printf("Name: %s\n", e[i].Name);
+            printf("Role: %s\n", e[i].Role);
+            printf("Department: %d\n", e[i].department);
+            printf("Salary: %.2f\n", e[i].Salary);
+            printf("Joining Date: %s\n", e[i].JoinDate);
+            printf("Line Manager: %s\n", e[i].LineManager);
+            printf("Leaves: %d\n", e[i].Leaves);
+            printf("Extra Hours: %d\n", e[i].extrahours);
+            printf("Task: %s\n", e[i].Task);
+            printf("Task Completed: %s\n", e[i].TaskCompleted ? "Yes" : "No");   //ternary operator to make it efficient 
+            printf("Status: %s\n", e[i].status ? "Active" : "Inactive");
+            printf("Bonus: %.2f\n", e[i].Bonus);
+            printf("Deduction: %.2f\n", e[i].Deduction);
+            align("---------------------------------------\n");
+            found = 1;
+            
+        }
+    }
+    if (!found) align("department Not Found!\n");
+    system("pause");}
+    else 
+    align("invalid choice\n");
+    system("pause");
+    
+}
+
+void updateLeaves() {
+    cls();
+    int id;
+    align("Enter Employee ID: ");
+    scanf("%d", &id);
+
+    for (int i = 0; i < total; i++) {
+        if (e[i].ID == id) {
+            printf("Current Leaves: %d\n", e[i].Leaves);
+            printf("Add Leaves: ");
+            int l;
+            scanf("%d", &l);
+
+            e[i].Leaves += l;
+
+            saveEmployees();
+            align("Leaves Updated!\n");
+            system("pause");
+            return;
+        }
+    }
+    align("Employee not found!\n");
+    system("pause");
+}
+
+
+// ------------------- UPDATE EXTRA HOURS -------------------
+void updateHours() {
+    cls();
+    int id;
+    align("Enter Employee ID: ");
+    scanf("%d", &id);
+
+    for (int i = 0; i < total; i++) {
+        if (e[i].ID == id) {
+            printf("Current Extra Hours: %d\n", e[i].extrahours);
+            printf("Add Extra Hours: ");
+            int h;
+            scanf("%d", &h);
+
+            e[i].extrahours += h;
+
+            saveEmployees();
+            align("Extra Hours Updated!\n");
+            system("pause");
+            return;
+        }
+    }
+    align("Employee Not Found!\n");
+    system("pause");
+}
+
+void paymentRecord() {
+    cls();
+    int id;
+    align("Enter Employee ID: ");
+    scanf("%d", &id);
+
+    for (int i = 0; i < total; i++) {
+        if (e[i].ID == id) {
+            e[i].Bonus = e[i].extrahours * 200;  //bonus of 200 per extra hour
+
+            if (e[i].Leaves > 2) 
+                e[i].Deduction = (e[i].Leaves - 2) * 500;  //deduction of 500 on more than 2 leaves 
+            else
+                e[i].Deduction = 0;
+
+            float totalPay = e[i].Salary + e[i].Bonus - e[i].Deduction;
+
+            align("\n-------- PAYMENT INVOICE --------\n");
+            printf("Name: %s\n Role: %s  \n", e[i].Name, e[i].Role);
+            printf("Base Salary: %.2f  \n", e[i].Salary);
+            printf("Extra Hours: %d --> Bonus: %.2f  \n", e[i].extrahours, e[i].Bonus);
+            printf("Leaves: %d --> Deduction: %.2f  \n", e[i].Leaves, e[i].Deduction);
+            printf("Total Payable: %.2f  \n", totalPay);
+
+            system("pause");
+            return;
+        }
+    }
+    align("Employee Not Found!\n");
+    system("pause");
+}
+
+// ------------------- UPDATE SUBMISSIONS -------------------
+void updateSubmission() {
+    cls();
+    int id;
+    align("Enter Employee ID: ");
+    scanf("%d", &id);
+    getchar();
+
+    for (int i = 0; i < total; i++) {
+        if (e[i].ID == id) {
+            int choice;
+            align("1. Add New Submission\n");
+            align("2. Edit Existing Submission\n ");
+            align("Enter choice: ");
+            scanf("%d", &choice);
+            getchar();
+
+            if (choice == 1) {
+                if (e[i].tasknumber >= 20) {
+                    align("Submission limit reached!\n");
+                    system("pause");
+                    return;
+                }
+                align("Enter Submission Description: ");
+                gets(e[i].submissions[e[i].tasknumber]);
+                e[i].totalrating[e[i].tasknumber] = 0;
+                e[i].tasknumber++;
+            }
+            else if (choice == 2) {
+                if (e[i].tasknumber == 0) {
+                    align("No submissions to edit!\n");
+                    system("pause");
+                    return;
+                }
+                for (int j = 0; j < e[i].tasknumber; j++)
+                    printf("%d. %s\n", j + 1, e[i].submissions[j]);
+
+                int s;
+                align("Select submission number: ");
+                scanf("%d", &s);
+                getchar();
+                if (s < 1 || s > e[i].tasknumber) {
+                    align("Invalid submission number!\n");
+                    system("pause");
+                    return;
+                }
+                align("Enter new submission text: ");
+                gets(e[i].submissions[s - 1]);
+                e[i].totalrating[s - 1] = 0;
+            }
+            else 
+            align("invalid choice");
+
+            saveEmployees();
+            align("Submission Updated! Rating will be entered in Progress Report.\n");
+            system("pause");
+            return;
+        }
+    }
+    align("Employee Not Found!\n");
+    system("pause");
+}
+
+// ------------------- RATE EMPLOYEE -------------------
+void rateEmployee(int i) {
+    if (e[i].tasknumber > 0) {
+        printf("\nRate Task Submissions:\n");
+        for (int j = 0; j < e[i].tasknumber; j++) {
+            printf("%d. %s\n", j + 1, e[i].submissions[j]);
+            float r;
+            do {
+                printf("Enter rating for this task (0-5): ");
+                scanf("%f", &r);
+            } while (r < 0 || r > 5);
+            e[i].totalrating[j] = r;
+        }
+    } else {
+        printf("\nNo submissions found to rate.\n");
+    }
+
+    float overall;
+    do {
+        printf("\nEnter overall rating for employee (0-5): ");
+        scanf("%f", &overall);
+    } while(overall < 0 || overall > 5);
+    e[i].rating = overall;
+
+    saveEmployees();
+    printf("\n--- Ratings Updated Successfully ---\n");
+    system("pause");
+}
+
+// ------------------- PROGRESS REPORT -------------------
+void progressReport() {
+    cls();
+    int id;
+    align("Enter Employee ID: ");
+    scanf("%d", &id);
+    getchar();
+
+    for (int i = 0; i < total; i++) {
+        if (e[i].ID == id) {
+            align("\n------ EMPLOYEE PROGRESS REPORT ------\n");
+            printf("Name: %s\n", e[i].Name);
+            printf("Joining Date: %s\n", e[i].JoinDate);
+            printf("Line Manager: %s\n", e[i].LineManager);
+            
+
+            if (e[i].tasknumber > 0) {
+                printf("\nTask Submissions and Current Ratings:\n");
+                for (int j = 0; j < e[i].tasknumber; j++) {
+                    printf("%d. %s - Rating: %.1f\n", j + 1, e[i].submissions[j], e[i].totalrating[j]);
+                }
+            } else {
+                printf("\nNo submissions found.\n");
+            }
+
+            printf("\nOverall Rating: %.1f\n", e[i].rating);
+
+            char choice;
+            printf("\nDo you want to update the ratings of this employee now? (y/n): ");
+            scanf(" %c", &choice);
+            getchar();
+            if (choice == 'y' || choice == 'Y') {
+                rateEmployee(i);
+            }
+			else if (choice=='n'|| choice=='N') 
+			{
+			printf("\nRatings not updated.\n");
+            system("pause");}
+		    else {
+            	align("invalid choice!");
+                printf("\nRatings not updated.\n");
+                system("pause");
+            }
+            return;
+        }
+    }
+
+    align("Employee Not Found!\n");
+    system("pause");
+}
